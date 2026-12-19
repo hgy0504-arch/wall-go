@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1d1a17">
+  <title>벽바둑2</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 시작 화면 -->
+  <section id="start" class="screen">
+    <h1>벽바둑2</h1>
+    <p class="lead">폰을 둘 사이에 놓고 번갈아 둡니다.</p>
+    <p class="ask">이 폰 <b>아래쪽</b>에 앉은 사람의 색을 고르세요</p>
+    <div class="pick">
+      <button class="pick-btn blue" data-color="blue">파랑<small>선공</small></button>
+      <button class="pick-btn red" data-color="red">빨강<small>후공</small></button>
+    </div>
+    <details class="rules">
+      <summary>규칙 요약</summary>
+      <ul>
+        <li>7×7 판. 각자 원형 말 2개(고정 위치), 사각 말 2개를 가집니다.</li>
+        <li>사각 말은 파랑 → 빨강 → 빨강 → 파랑 순서로 빈칸에 놓습니다.</li>
+        <li>한 턴: 내 말 하나를 움직이고, 멈춘 칸의 빈 변 하나에 벽을 세웁니다.</li>
+        <li>사각 말: 상하좌우로 1~2칸 직진. 원형 말: 주변 8칸 중 한 칸 (대각선은 꺾어 가는 길이 하나라도 열려 있어야 함).</li>
+        <li>벽과 다른 말은 지나갈 수 없습니다. 움직일 말이 없으면 차례가 자동으로 넘어갑니다.</li>
+        <li>모든 구역이 한 색으로 나뉘거나, 둘 다 움직일 수 없으면 끝. 내 말만 있는 구역의 칸 수가 내 점수입니다.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- 게임 화면 -->
+  <section id="game" class="screen hidden">
+    <div class="panel top" id="panel-top"></div>
+    <div class="board-wrap">
+      <svg id="board" viewBox="-6 -6 712 712" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div class="panel bottom" id="panel-bottom"></div>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

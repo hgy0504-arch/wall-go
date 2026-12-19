@@ -1,0 +1,165 @@
+:root {
+  --bg: #1d1a17;
+  --fg: #f4efe7;
+  --muted: #b5ab9c;
+  --blue: #2f6fde;
+  --blue-soft: #2f6fde33;
+  --red: #e0453a;
+  --red-soft: #e0453a33;
+  --board: #efe3c8;
+  --grid: #cdbb98;
+  --wall: #3b2a1c;
+  --panel: #2a2622;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.hidden { display: none !important; }
+
+.screen {
+  height: 100dvh;
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+}
+
+/* ---------- 시작 화면 ---------- */
+#start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  overflow-y: auto;
+}
+#start h1 { font-size: 2.6rem; margin: 0; letter-spacing: 0.05em; }
+.lead { color: var(--muted); margin: 0; }
+.ask { margin: 24px 0 4px; }
+.pick { display: flex; gap: 14px; width: 100%; max-width: 360px; }
+.pick-btn {
+  flex: 1;
+  padding: 22px 0;
+  border-radius: 16px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #fff;
+}
+.pick-btn small { font-size: 0.85rem; font-weight: 500; opacity: 0.85; }
+.pick-btn.blue { background: var(--blue); }
+.pick-btn.red { background: var(--red); }
+.pick-btn:active { transform: scale(0.97); }
+
+.rules {
+  margin-top: 18px;
+  max-width: 420px;
+  text-align: left;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.rules summary { cursor: pointer; text-align: center; color: var(--fg); }
+.rules ul { padding-left: 20px; line-height: 1.55; }
+
+/* ---------- 게임 화면 ---------- */
+#game {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+.board-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+#board {
+  width: min(100%, calc(100dvh - 260px));
+  aspect-ratio: 1;
+  display: block;
+}
+
+.panel {
+  width: 100%;
+  max-width: 520px;
+  min-height: 112px;
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 3px solid transparent;
+  transition: border-color 0.2s, opacity 0.2s;
+}
+/* 위쪽 패널은 맞은편 사람이 읽도록 뒤집는다 */
+.panel.top { transform: rotate(180deg); }
+
+.panel.active.blue { border-color: var(--blue); }
+.panel.active.red { border-color: var(--red); }
+.panel:not(.active) { opacity: 0.7; }
+.panel.over { opacity: 1; }
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.chip { width: 16px; height: 16px; border-radius: 50%; }
+.blue .chip { background: var(--blue); }
+.red .chip { background: var(--red); }
+.panel-head .score { margin-left: auto; font-weight: 600; color: var(--muted); font-size: 0.95rem; }
+.panel-head .score b { color: var(--fg); font-size: 1.2rem; }
+
+.msg { font-size: 1rem; line-height: 1.35; }
+.msg.big { font-size: 1.5rem; font-weight: 800; }
+.sub { color: var(--muted); font-size: 0.9rem; }
+
+.actions { display: flex; gap: 8px; margin-top: auto; }
+.actions button {
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: #403a33;
+  font-weight: 600;
+}
+.actions button.primary.blue { background: var(--blue); color: #fff; }
+.actions button.primary.red { background: var(--red); color: #fff; }
+.actions .quit { margin-left: auto; background: transparent; color: var(--muted); font-weight: 500; }
+
+/* ---------- 판 ---------- */
+#board .cell { fill: transparent; }
+#board .hint { pointer-events: none; }
+#board .piece { pointer-events: none; transition: transform 0.15s; }
+#board .wallhit { fill: transparent; cursor: pointer; }
+#board .cand { pointer-events: none; animation: blink 1s ease-in-out infinite alternate; }
+@keyframes blink { from { opacity: 0.45; } to { opacity: 1; } }
