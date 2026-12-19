@@ -11,12 +11,14 @@
   <!-- 시작 화면 -->
   <section id="start" class="screen">
     <h1>벽바둑2</h1>
-    <p class="lead">폰을 둘 사이에 놓고 번갈아 둡니다.</p>
-    <p class="ask">이 폰 <b>아래쪽</b>에 앉은 사람의 색을 고르세요</p>
-    <div class="pick">
+    <p class="lead">두 사람이 각자 폰으로 이 링크에 들어와 둡니다.</p>
+    <p class="ask" id="lobby-msg">연결하는 중…</p>
+    <div class="pick hidden" id="pick">
       <button class="pick-btn blue" data-color="blue">파랑<small>선공</small></button>
       <button class="pick-btn red" data-color="red">빨강<small>후공</small></button>
     </div>
+    <p class="lobby-sub" id="lobby-sub"></p>
+    <button class="share-btn" id="share-btn">링크 보내기</button>
     <details class="rules">
       <summary>규칙 요약</summary>
       <ul>
@@ -39,6 +41,7 @@
     <div class="panel bottom" id="panel-bottom"></div>
   </section>
 
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

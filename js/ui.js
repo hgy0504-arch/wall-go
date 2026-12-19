@@ -59,14 +59,14 @@ export function createUI(handlers) {
       const act = btn.dataset.act;
       if (act === 'cancel') handlers.onCancelMove();
       else if (act === 'restart') handlers.onRestart();
-      else if (act === 'quit') handlers.onQuit();
+      else if (act === 'share') handlers.onShare();
     });
   }
 
   function render(state, view) {
     renderBoard(svg, state, view);
-    renderPanel(panels.bottom, view.bottom, state, view, true);
-    renderPanel(panels.top, other(view.bottom), state, view, false);
+    renderMyPanel(panels.bottom, view.me, state, view);
+    renderOppPanel(panels.top, other(view.me), state, view);
   }
 
   return { render };
@@ -100,7 +100,9 @@ function renderBoard(svg, state, view) {
       parts.push(`<rect class="cell" data-cell="${x},${y}" x="${cx(x)}" y="${cy(y)}" width="${C}" height="${C}"/>`);
 
   // 놓을 수 있는 칸 / 갈 수 있는 칸 표시
-  if (state.phase === 'place') {
+  if (!view.myTurn) {
+    // 상대 차례에는 힌트를 그리지 않는다
+  } else if (state.phase === 'place') {
     const placer = PLACE_ORDER[state.placeIndex];
     for (const c of legalPlacements(state)) {
       parts.push(`<rect class="hint" x="${centerX(c.x) - 14}" y="${centerY(c.y) - 14}" width="28" height="28" rx="4" fill="${V(placer)}" opacity="0.28"/>`);
@@ -146,7 +148,7 @@ function renderBoard(svg, state, view) {
   }
 
   // 벽 후보 (말 위에 그려서 터치가 잘 되게)
-  if (state.phase === 'wall') {
+  if (state.phase === 'wall' && view.myTurn) {
     for (const key of legalWalls(state)) {
       const [x1, y1, x2, y2] = edgeLine(key);
       parts.push(`<line class="cand" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${V(color)}" stroke-width="13" stroke-linecap="round" stroke-dasharray="18 12"/>`);
@@ -159,25 +161,28 @@ function renderBoard(svg, state, view) {
 
 // ---------- 패널 ----------
 
-function renderPanel(el, color, state, view, isBottom) {
+function panelHead(color, state, label) {
+  const score = state.phase === 'over'
+    ? `<span class="score"><b>${state.result[color]}</b>점</span>`
+    : `<span class="score">확보 <b>${securedScore(state)[color]}</b>칸</span>`;
+  return `<div class="panel-head"><span class="chip"></span>${label} · ${NAME[color]}${color === 'blue' ? ' (선공)' : ''}${score}</div>`;
+}
+
+function setPanelClass(el, pos, color, state) {
   const active = state.phase !== 'over' && state.turn === color;
-  el.className = `panel ${isBottom ? 'bottom' : 'top'} ${color}${active ? ' active' : ''}${state.phase === 'over' ? ' over' : ''}`;
+  el.className = `panel ${pos} ${color}${active ? ' active' : ''}${state.phase === 'over' ? ' over' : ''}`;
+}
 
-  let scoreHtml;
-  if (state.phase === 'over') {
-    scoreHtml = `<span class="score"><b>${state.result[color]}</b>점</span>`;
-  } else {
-    scoreHtml = `<span class="score">확보 <b>${securedScore(state)[color]}</b>칸</span>`;
-  }
-  const head = `<div class="panel-head"><span class="chip"></span>${NAME[color]}${color === 'blue' ? ' (선공)' : ''}${scoreHtml}</div>`;
-
+/** 아래: 내 패널 (안내 문구와 버튼) */
+function renderMyPanel(el, color, state, view) {
+  setPanelClass(el, 'bottom', color, state);
+  const opp = other(color);
   let msg = '';
   let sub = '';
   const actions = [];
 
   if (state.phase === 'over') {
     const r = state.result;
-    const opp = other(color);
     if (r.winner === 'draw') msg = '<div class="msg big">무승부</div>';
     else if (r.winner === color) msg = '<div class="msg big">승리!</div>';
     else msg = '<div class="msg big">패배</div>';
@@ -185,35 +190,49 @@ function renderPanel(el, color, state, view, isBottom) {
     if (r.tieBreak) {
       sub += ` · 동점이라 가장 큰 구역 비교: 나 ${r[color + 'Best']}칸, 상대 ${r[opp + 'Best']}칸`;
     }
-    actions.push(`<button class="primary ${color}" data-act="restart">다시 하기</button>`);
-    actions.push(`<button class="quit" data-act="quit">처음 화면</button>`);
+    if (view.connected) actions.push(`<button class="primary ${color}" data-act="restart">다시 하기</button>`);
+  } else if (!view.connected) {
+    msg = '<div class="msg">상대 연결을 기다리는 중…</div>';
+  } else if (state.turn !== color) {
+    msg = '<div class="msg">상대 차례입니다</div>';
+    if (state.skipped === color) sub = '내 말이 모두 움직일 수 없어 차례를 넘겼습니다';
   } else if (state.phase === 'place') {
     const mine = PLACE_ORDER.slice(0, state.placeIndex).filter(c => c === color).length;
-    if (active) msg = `<div class="msg">사각 말을 놓을 빈칸을 고르세요 (${mine + 1}/2)</div>`;
-    else msg = '<div class="msg">상대가 사각 말을 놓는 중</div>';
-  } else if (active) {
-    if (state.skipped === other(color)) {
-      sub = '상대가 움직일 말이 없어 내가 계속 둡니다';
-    }
+    msg = `<div class="msg">내 차례 · 사각 말을 놓을 빈칸을 고르세요 (${mine + 1}/2)</div>`;
+  } else {
+    if (state.skipped === opp) sub = '상대가 움직일 말이 없어 내가 계속 둡니다';
     if (state.phase === 'move') {
       msg = view.selected
-        ? '<div class="msg">갈 칸을 고르세요</div>'
-        : '<div class="msg">움직일 말을 고르세요</div>';
+        ? '<div class="msg">내 차례 · 갈 칸을 고르세요</div>'
+        : '<div class="msg">내 차례 · 움직일 말을 고르세요</div>';
     } else {
       msg = '<div class="msg">말이 멈춘 칸의 변 하나에 벽을 세우세요</div>';
       actions.push('<button data-act="cancel">이동 취소</button>');
     }
-  } else {
-    msg = state.skipped === color
-      ? '<div class="msg">움직일 말이 없어 차례를 넘겼습니다</div>'
-      : '<div class="msg">상대 차례</div>';
   }
 
-  if (state.phase !== 'over' && isBottom) {
-    actions.push('<button class="quit" data-act="quit">그만하기</button>');
-  }
-
-  el.innerHTML = head + msg +
+  el.innerHTML = panelHead(color, state, '나') + msg +
     (sub ? `<div class="sub">${sub}</div>` : '') +
+    (actions.length ? `<div class="actions">${actions.join('')}</div>` : '');
+}
+
+/** 위: 상대 패널 (상태만) */
+function renderOppPanel(el, color, state, view) {
+  setPanelClass(el, 'top', color, state);
+  let msg;
+  const actions = [];
+  if (!view.connected) {
+    msg = '<div class="msg">상대가 접속해 있지 않습니다</div>';
+    actions.push('<button data-act="share">링크 보내기</button>');
+  } else if (state.phase === 'over') {
+    msg = '';
+  } else if (state.turn === color) {
+    msg = state.phase === 'place'
+      ? '<div class="msg">사각 말을 놓는 중…</div>'
+      : '<div class="msg">두는 중…</div>';
+  } else {
+    msg = '<div class="sub">기다리는 중</div>';
+  }
+  el.innerHTML = panelHead(color, state, '상대') + msg +
     (actions.length ? `<div class="actions">${actions.join('')}</div>` : '');
 }
